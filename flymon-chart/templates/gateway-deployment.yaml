@@ -121,25 +121,6 @@ spec:
               value: {{ .Values.gateway.config.redisPrefix | quote }}
             - name: REDIS_MASTER_NAME
               value: {{ .Values.gateway.config.redisMasterName | quote }}
-            # AI - OpenClaw
-            - name: OPENCLAW_ENABLED
-              value: {{ .Values.gateway.config.openclawEnabled | quote }}
-            {{- if .Values.gateway.config.openclawEnabled }}
-            - name: OPENCLAW_API_URL
-              value: {{ .Values.gateway.config.openclawApiUrl | quote }}
-            {{- if .Values.useSecret }}
-            - name: OPENCLAW_API_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "flymon.fullname" . }}
-                  key: GATEWAY_OPENCLAW_API_TOKEN
-            {{- else }}
-            - name: OPENCLAW_API_TOKEN
-              value: {{ .Values.gateway.config.openclawApiToken | quote }}
-            {{- end }}
-            - name: OPENCLAW_MODEL
-              value: {{ .Values.gateway.config.openclawModel | quote }}
-            {{- end }}
             # AI - iflyelf
             - name: IFLYELF_ENABLED
               value: {{ .Values.gateway.config.iflyelfEnabled | quote }}
@@ -159,9 +140,7 @@ spec:
             - name: IFLYELF_MODEL
               value: {{ .Values.gateway.config.iflyelfModel | quote }}
             {{- end }}
-            # AI 调度
-            - name: AI_PROVIDER_STRATEGY
-              value: {{ .Values.gateway.config.aiProviderStrategy | quote }}
+            # AI 分析
             - name: AI_TIMEOUT
               value: {{ .Values.gateway.config.aiTimeout | quote }}
             - name: AI_MAX_TOKENS

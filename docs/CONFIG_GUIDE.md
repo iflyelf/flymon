@@ -67,15 +67,6 @@ REDIS_PASSWORD=xxx
 
 启用后告警卡片提供"AI 分析"按钮。
 
-#### OpenClaw（龙虾）
-
-| 环境变量 | 默认值 | 说明 |
-|---------|--------|------|
-| `OPENCLAW_ENABLED` | `false` | 是否启用 OpenClaw |
-| `OPENCLAW_API_URL` | 空 | OpenClaw API 地址，启用时必填 |
-| `OPENCLAW_API_TOKEN` | 空 | OpenClaw API Token，启用时必填 |
-| `OPENCLAW_MODEL` | `openclaw/default` | 模型名称 |
-
 #### iflyelf AI
 
 | 环境变量 | 默认值 | 说明 |
@@ -85,11 +76,10 @@ REDIS_PASSWORD=xxx
 | `IFLYELF_API_TOKEN` | 空 | iflyelf API Token，启用时必填 |
 | `IFLYELF_MODEL` | `auto` | 模型名称 |
 
-#### AI 调度策略
+#### AI 分析参数
 
 | 环境变量 | 默认值 | 说明 |
 |---------|--------|------|
-| `AI_PROVIDER_STRATEGY` | `openclaw_first` | 策略：`openclaw_first`、`iflyelf_first`、`openclaw_only`、`iflyelf_only` |
 | `AI_TIMEOUT` | `300` | AI 请求超时（秒） |
 | `AI_MAX_TOKENS` | `1500` | 最大生成 token 数 |
 
@@ -156,10 +146,10 @@ services:
       REDIS_ADDR: "redis:6379"
       REDIS_PASSWORD: "your-redis-password"
       
-      # AI 分析（可选）
-      OPENCLAW_ENABLED: "true"
-      OPENCLAW_API_URL: "http://openclaw-api:8790"
-      OPENCLAW_API_TOKEN: "your-openclaw-token"
+      # AI 分析（可选，仅 iflyelf）
+      IFLYELF_ENABLED: "true"
+      IFLYELF_API_URL: "http://iflyelf-api:3001"
+      IFLYELF_API_TOKEN: "your-iflyelf-token"
     volumes:
       - ./data:/data
     depends_on:
@@ -217,10 +207,10 @@ export N9E_API_TOKEN="your-n9e-api-token"
 export LISTEN_PORT="5000"
 export TOKEN_STORE_TYPE="file"           # 单机；多副本用 redis
 export DATA_DIR="/opt/flymon/data/gateway"
-# AI（可选）
-export OPENCLAW_ENABLED="true"
-export OPENCLAW_API_URL="http://127.0.0.1:8790"
-export OPENCLAW_API_TOKEN="your-openclaw-token"
+# AI（可选，仅 iflyelf）
+export IFLYELF_ENABLED="true"
+export IFLYELF_API_URL="http://127.0.0.1:3001"
+export IFLYELF_API_TOKEN="your-iflyelf-token"
 
 ./flymon-gateway --configs=etc     # --configs 会被忽略，配置全来自上面的环境变量
 
@@ -261,7 +251,6 @@ WantedBy=multi-user.target
 ```env
 N9E_API_TOKEN=your-n9e-api-token
 REDIS_PASSWORD=your-redis-password
-OPENCLAW_API_TOKEN=your-openclaw-token
 IFLYELF_API_TOKEN=your-iflyelf-token
 ```
 
@@ -405,7 +394,7 @@ sudo journalctl -u flymon-gateway -f   # 查看日志
 #### 容器部署（docker-compose / k8s）
 - [ ] `environment:` 中设置 `N9E_API_URL` 和 `N9E_API_TOKEN`
 - [ ] 多副本时配置 `TOKEN_STORE_TYPE=redis` 及 Redis 连接参数
-- [ ] AI 功能需要时配置 `OPENCLAW_*` 或 `IFLYELF_*`
+- [ ] AI 功能需要时配置 `IFLYELF_*`
 
 #### 二进制部署
 - [ ] 主服务：编辑 `etc/config.toml`，配置 `[DB]` 和 `[Redis]` 段
@@ -432,7 +421,7 @@ sudo journalctl -u flymon-gateway -f   # 查看日志
 - A: 启动时报错 `redis 连接失败(addr=...)`，检查 `REDIS_ADDR`、`REDIS_PASSWORD` 是否正确，以及 Redis 服务是否启动。
 
 **Q4: AI 分析按钮无响应？**
-- A: 检查 `OPENCLAW_ENABLED` 或 `IFLYELF_ENABLED` 是否为 `true`，以及对应 API URL 和 Token 是否正确。Gateway 日志中搜索 `AI` 查看详细错误。
+- A: 检查 `IFLYELF_ENABLED` 是否为 `true`，以及 `IFLYELF_API_URL` 和 `IFLYELF_API_TOKEN` 是否正确。Gateway 日志中搜索 `AI` 查看详细错误。
 
 **Q5: 聚合不生效？**
 - A: 检查"聚合配置"是否启用、窗口是否合理（建议 30-300 秒）、绑定规则是否匹配实际触发的告警规则。查看日志中 `AggregationEngine` 相关输出。
@@ -479,15 +468,10 @@ Gateway 服务共支持 **34 个环境变量**，按功能分类如下（已按�
 | `REDIS_PREFIX` | `n9e_gateway` | 否 | Redis 键前缀 |
 | `REDIS_MASTER_NAME` | 无 | 条件必填 | 哨兵 master 名称（sentinel 必填） |
 | **AI 分析** |
-| `OPENCLAW_ENABLED` | `false` | 否 | 是否启用 OpenClaw AI |
-| `OPENCLAW_API_URL` | 无 | 条件必填 | OpenClaw API 地址（启用时必填） |
-| `OPENCLAW_API_TOKEN` | 无 | 条件必填 | OpenClaw API Token（启用时必填） |
-| `OPENCLAW_MODEL` | `openclaw/default` | 否 | OpenClaw 模型名称 |
 | `IFLYELF_ENABLED` | `false` | 否 | 是否启用 iflyelf AI |
 | `IFLYELF_API_URL` | 无 | 条件必填 | iflyelf API 地址（启用时必填） |
 | `IFLYELF_API_TOKEN` | 无 | 条件必填 | iflyelf API Token（启用时必填） |
 | `IFLYELF_MODEL` | `auto` | 否 | iflyelf 模型名称 |
-| `AI_PROVIDER_STRATEGY` | `openclaw_first` | 否 | AI 调度策略 |
 | `AI_TIMEOUT` | `300` | 否 | AI 请求超时（秒） |
 | `AI_MAX_TOKENS` | `1500` | 否 | AI 最大生成 token 数 |
 | **API 与重试** |

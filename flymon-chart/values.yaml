@@ -126,20 +126,12 @@ gateway:
     n9eApiUrl: "http://flymon:17000/api/n9e"
     n9eApiToken: ""
 
-    # AI 分析（OpenClaw）
-    openclawEnabled: false
-    openclawApiUrl: ""
-    openclawApiToken: ""
-    openclawModel: "openclaw/default"
-
     # AI 分析（iflyelf）
     iflyelfEnabled: false
     iflyelfApiUrl: ""
     iflyelfApiToken: ""
     iflyelfModel: "auto"
 
-    # AI 调度
-    aiProviderStrategy: "openclaw_first"
     aiTimeout: 300
     aiMaxTokens: 1500
 

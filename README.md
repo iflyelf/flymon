@@ -4,14 +4,14 @@
 [![Go Version](https://img.shields.io/badge/go-1.25-blue)](https://go.dev)
 [![License](https://img.shields.io/github/license/iflyelf/flymon)](LICENSE)
 
-Flymon 是基于 [夜莺（Nightingale）](https://github.com/ccfos/nightingale) v9.1.0+ 的深度定制版，采用 **go-zero 架构包装层**，内置 **动态聚合告警引擎**、**5 个 Go 化通知媒介**、**Gateway 回调服务**，可跟随官方自动升级。
+Flymon 是基于 [夜莺（Nightingale）](https://github.com/ccfos/nightingale) v9.4.0+ 的深度定制版，采用 **go-zero 架构包装层**，内置 **动态聚合告警引擎**、**5 个 Go 化通知媒介**、**Gateway 回调服务**，可跟随官方自动升级。
 
 ## 核心特性
 
 - **go-zero 架构**：使用 go-zero ServiceGroup 管理服务生命周期，统一日志与优雅退出
 - **动态聚合告警**：可配置窗口（10-600s）、多维度聚合（规则/业务组/级别/数据源/标签）、immediate/delay 策略
 - **5 个内置通知媒介**：飞书卡片/短信/邮件/飞书 IM/飞书 IM 加急，Python 脚本 → Go 原生实现，参数 Web 配置
-- **Gateway 回调服务**：飞书交互式卡片屏蔽、AI 告警分析（OpenClaw/iflyelf 双引擎）、协同群创建
+- **Gateway 回调服务**：飞书交互式卡片屏蔽、AI 告警分析（iflyelf）、协同群创建
 - **聚合屏蔽**：按聚合维度批量屏蔽一组事件（如同一业务组的所有主机告警）
 - **静态编译**：CGO_ENABLED=0，开箱即用，无需依赖
 - **跟随官方升级**：upstream 子模块机制，精简 patch（单行替换），最小化升级冲突
@@ -24,9 +24,9 @@ Flymon 是基于 [夜莺（Nightingale）](https://github.com/ccfos/nightingale)
 从 [Releases](https://github.com/iflyelf/flymon/releases) 下载对应平台的压缩包：
 
 ```bash
-wget https://github.com/iflyelf/flymon/releases/download/v9.1.0-flymon/flymon-v9.1.0-flymon-linux-amd64.tar.gz
-tar xzf flymon-v9.1.0-flymon-linux-amd64.tar.gz
-cd flymon-v9.1.0-flymon-linux-amd64
+wget https://github.com/iflyelf/flymon/releases/download/v9.4.0-flymon/flymon-v9.4.0-flymon-linux-amd64.tar.gz
+tar xzf flymon-v9.4.0-flymon-linux-amd64.tar.gz
+cd flymon-v9.4.0-flymon-linux-amd64
 ```
 
 ### 初始化数据库
@@ -96,10 +96,10 @@ Dockerfile 采用**多阶段构建**，构建更快、运行镜像更小：
 | 飞书交互回调 | 无 | 内置 Gateway（屏蔽按钮/AI 分析/协同群） |
 | 聚合屏蔽 | 无 | 按聚合维度批量屏蔽 |
 | 编译产物名 | n9e / n9e-edge / n9e-pushgw | flymon / flymon-edge / flymon-pushgw / flymon-gateway |
-| 版本号 | v9.1.0 | v9.1.0-flymon |
+| 版本号 | v9.4.0 | v9.4.0-flymon |
 | 升级跟随 | - | 自动（GitHub Actions） |
 
-**兼容性**：Flymon 的配置文件、数据库表结构、API 接口均与官方 v9.1.0 保持一致，可平滑迁移。
+**兼容性**：Flymon 的配置文件、数据库表结构、API 接口均与官方 v9.4.0 保持一致，可平滑迁移。
 
 ## 聚合告警说明
 
@@ -202,7 +202,7 @@ ls -lh bin/
 
 **自动升级（推荐）**: GitHub Actions 每 6 小时检查一次官方新版本，发现后自动创建 PR。
 
-**手动升级**: 若需手动升级到指定版本（如 v9.2.0），在 upstream fork 的 `flymon-custom` 分支上执行：
+**手动升级**: 若需手动升级到指定版本（如 v9.4.0），在 upstream fork 的 `flymon-custom` 分支上执行：
 
 ```bash
 cd upstream
@@ -214,14 +214,14 @@ git remote add ccfos https://github.com/ccfos/nightingale.git 2>/dev/null || \
 git fetch ccfos --tags
 
 # 关键：用 merge 而非 checkout，保留定制代码
-git merge v9.2.0  # ← 官方新版本，定制代码会被保留
+git merge v9.4.0  # ← 官方新版本，定制代码会被保留
 
 # 解决冲突（若有），然后推送
 git push origin flymon-custom
 
 # 回到主仓库，更新子模块指针和基线 tag
 cd ..
-echo "v9.2.0" > .upstream-base-tag
+echo "v9.4.0" > .upstream-base-tag
 git add upstream .upstream-base-tag
 
 # 同步依赖和 SQL
@@ -366,7 +366,7 @@ bash scripts/gomod-sync.sh
 
 - **告警回调网关（flymon-gateway）**
   - 飞书交互式卡片回调（屏蔽按钮、AI 分析、协同群创建）
-  - AI 引擎双支持：OpenClaw / iflyelf，带故障转移
+  - AI 引擎：iflyelf
   - Token 存储双实现：file（默认）/ redis
   - 独立子命令：`./flymon-gateway --configs=etc`
   - 实现：`internal/gateway/`
