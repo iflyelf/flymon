@@ -21,22 +21,15 @@ type Config struct {
 	N9EAPIURL   string
 	N9EAPIToken string
 
-	// 龙虾（OpenClaw）
-	OpenClawEnabled  bool
-	OpenClawAPIURL   string
-	OpenClawAPIToken string
-	OpenClawModel    string
-
 	// iflyelf 专属AI
 	IflyelfEnabled  bool
 	IflyelfAPIURL   string
 	IflyelfAPIToken string
 	IflyelfModel    string
 
-	// AI 调度
-	AIProviderStrategy string
-	AITimeout          int // 秒
-	AIMaxTokens        int
+	// AI 分析
+	AITimeout   int // 秒
+	AIMaxTokens int
 
 	// 飞书
 	FeishuDomain string
@@ -133,19 +126,13 @@ func LoadConfig() *Config {
 		N9EAPIURL:   getenv("N9E_API_URL", ""),
 		N9EAPIToken: getenv("N9E_API_TOKEN", ""),
 
-		OpenClawEnabled:  getenvBool("OPENCLAW_ENABLED", false),
-		OpenClawAPIURL:   getenv("OPENCLAW_API_URL", ""),
-		OpenClawAPIToken: getenv("OPENCLAW_API_TOKEN", ""),
-		OpenClawModel:    getenv("OPENCLAW_MODEL", "openclaw/default"),
-
 		IflyelfEnabled:  getenvBool("IFLYELF_ENABLED", false),
 		IflyelfAPIURL:   getenv("IFLYELF_API_URL", ""),
 		IflyelfAPIToken: getenv("IFLYELF_API_TOKEN", ""),
 		IflyelfModel:    getenv("IFLYELF_MODEL", "auto"),
 
-		AIProviderStrategy: getenv("AI_PROVIDER_STRATEGY", "openclaw_first"),
-		AITimeout:          getenvInt("AI_TIMEOUT", 300),
-		AIMaxTokens:        getenvInt("AI_MAX_TOKENS", 1500),
+		AITimeout:   getenvInt("AI_TIMEOUT", 300),
+		AIMaxTokens: getenvInt("AI_MAX_TOKENS", 1500),
 
 		FeishuDomain: getenv("FEISHU_DOMAIN", "open.feishu.cn"),
 
@@ -190,9 +177,6 @@ func (c *Config) Validate() error {
 	}
 	if c.N9EAPIToken == "" {
 		missing = append(missing, "N9E_API_TOKEN")
-	}
-	if c.OpenClawEnabled && (c.OpenClawAPIURL == "" || c.OpenClawAPIToken == "") {
-		missing = append(missing, "OPENCLAW_API_URL/OPENCLAW_API_TOKEN(OPENCLAW_ENABLED=true 时必填)")
 	}
 	if c.IflyelfEnabled && (c.IflyelfAPIURL == "" || c.IflyelfAPIToken == "") {
 		missing = append(missing, "IFLYELF_API_URL/IFLYELF_API_TOKEN(IFLYELF_ENABLED=true 时必填)")

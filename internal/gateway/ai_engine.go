@@ -15,7 +15,7 @@ import (
 )
 
 // ============================================================================
-// AI 分析引擎：多提供商调度（OpenClaw / iflyelf），支持故障转移
+// AI 分析引擎：iflyelf
 // ============================================================================
 
 type AIProvider struct {
@@ -53,7 +53,7 @@ func NewAIEngine(cfg *Config) *AIEngine {
 	}
 }
 
-// Analyze 执行 AI 告警分析（多提供商故障转移）
+// Analyze 执行 AI 告警分析（iflyelf）
 func (a *AIEngine) Analyze(aiData map[string]interface{}) AIResult {
 	prompt := a.buildPrompt(aiData)
 	chain := a.resolveProviderChain()
@@ -108,46 +108,15 @@ func (a *AIEngine) buildPrompt(aiData map[string]interface{}) string {
 }
 
 func (a *AIEngine) resolveProviderChain() []AIProvider {
-	var openclaw, iflyelf *AIProvider
-	if a.cfg.OpenClawEnabled {
-		openclaw = &AIProvider{
-			Name:  "openclaw",
-			URL:   a.cfg.OpenClawAPIURL,
-			Token: a.cfg.OpenClawAPIToken,
-			Model: a.cfg.OpenClawModel,
-		}
+	if !a.cfg.IflyelfEnabled {
+		return nil
 	}
-	if a.cfg.IflyelfEnabled {
-		iflyelf = &AIProvider{
-			Name:  "iflyelf",
-			URL:   a.cfg.IflyelfAPIURL,
-			Token: a.cfg.IflyelfAPIToken,
-			Model: a.cfg.IflyelfModel,
-		}
-	}
-
-	switch a.cfg.AIProviderStrategy {
-	case "openclaw_first":
-		return filterNil([]*AIProvider{openclaw, iflyelf})
-	case "iflyelf_first":
-		return filterNil([]*AIProvider{iflyelf, openclaw})
-	case "openclaw_only":
-		return filterNil([]*AIProvider{openclaw})
-	case "iflyelf_only":
-		return filterNil([]*AIProvider{iflyelf})
-	default:
-		return filterNil([]*AIProvider{openclaw, iflyelf})
-	}
-}
-
-func filterNil(ps []*AIProvider) []AIProvider {
-	var result []AIProvider
-	for _, p := range ps {
-		if p != nil {
-			result = append(result, *p)
-		}
-	}
-	return result
+	return []AIProvider{{
+		Name:  "iflyelf",
+		URL:   a.cfg.IflyelfAPIURL,
+		Token: a.cfg.IflyelfAPIToken,
+		Model: a.cfg.IflyelfModel,
+	}}
 }
 
 func (a *AIEngine) callChatCompletions(p AIProvider, prompt string) (bool, string) {
