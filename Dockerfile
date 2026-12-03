@@ -75,7 +75,7 @@ RUN set -eux && \
     go mod download && \
     # 先建好安装目录 (go build -o 要求父目录存在)
     mkdir -p /opt/flymon/etc /opt/flymon/logs /opt/flymon/data && \
-    # 构建 flymon 四个服务, 版本号格式: v9.1.0-flymon
+    # 构建 flymon 四个服务, 版本号格式: v9.4.0-flymon
     RELEASE_VERSION="${UPSTREAM_TAG}-flymon" && \
     LDFLAGS="-w -s -X github.com/ccfos/nightingale/v6/pkg/version.Version=${RELEASE_VERSION}" && \
     go build -ldflags "$LDFLAGS" -o /opt/flymon/flymon ./cmd/flymon && \

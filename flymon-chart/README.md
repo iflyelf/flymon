@@ -125,10 +125,10 @@ gateway:
     redisMode: "standalone"
     redisAddr: "redis:6379"
     
-    # AI 分析（可选）
-    openclawEnabled: false
-    openclawApiUrl: ""
-    openclawApiToken: ""
+    # AI 分析（可选，仅 iflyelf）
+    iflyelfEnabled: false
+    iflyelfApiUrl: ""
+    iflyelfApiToken: ""
 ```
 
 #### Gateway Token 存储模式
@@ -190,7 +190,7 @@ gateway:
   config:
     n9eApiToken: "your-token"
     redisPassword: "redis-password"
-    openclawApiToken: "ai-token"
+    iflyelfApiToken: "ai-token"
 ```
 
 所有敏感值会存入 Secret 并通过环境变量注入。

@@ -33,8 +33,8 @@ func Initialize(configDir string, cryptoKey string) (func(), error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, fmt.Errorf("gateway 配置校验失败: %w", err)
 	}
-	logger.Infof("gateway 配置加载完成: listen=%s:%d, n9e_url=%s, ai_strategy=%s, data_dir=%s, token_store=%s",
-		cfg.ListenHost, cfg.ListenPort, cfg.N9EAPIURL, cfg.AIProviderStrategy, cfg.DataDir, cfg.TokenStoreType)
+	logger.Infof("gateway 配置加载完成: listen=%s:%d, n9e_url=%s, data_dir=%s, token_store=%s",
+		cfg.ListenHost, cfg.ListenPort, cfg.N9EAPIURL, cfg.DataDir, cfg.TokenStoreType)
 
 	// 2. 初始化 token 存储
 	if err := InitTokenStores(cfg); err != nil {

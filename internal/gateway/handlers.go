@@ -135,14 +135,16 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	cfg := s.cfg
+	iflyelfStatus := "disabled"
+	if cfg.IflyelfEnabled {
+		iflyelfStatus = "enabled"
+	}
 	resp := map[string]interface{}{
 		"status":    "ok",
 		"timestamp": time.Now().Unix(),
 		"service":   "nightingale-mute-callback",
 		"ai": map[string]interface{}{
-			"strategy": cfg.AIProviderStrategy,
-			"openclaw": func() string { if cfg.OpenClawEnabled { return "enabled" }; return "disabled" }(),
-			"iflyelf":  func() string { if cfg.IflyelfEnabled { return "enabled" }; return "disabled" }(),
+			"iflyelf": iflyelfStatus,
 		},
 	}
 	writeJSON(w, 200, resp)
@@ -633,6 +635,7 @@ func (s *Server) processMuteAction(muteData map[string]interface{}) (string, str
 	if isAggregated {
 		instances = getStringSlice(muteData, "instances")
 	}
+	instanceTags := getStringSliceMap(muteData, "instance_tags")
 
 	tags := convertTagsToAPIFormat(tagsArray)
 	durationText := getDurationText(duration)
@@ -650,6 +653,43 @@ func (s *Server) processMuteAction(muteData map[string]interface{}) (string, str
 
 	// 创建屏蔽规则
 	muteTimeType, etime := calculateMuteTime(triggerTime, duration)
+
+	// 聚合告警：为每台主机创建独立屏蔽规则
+	if isAggregated && len(instances) > 0 {
+		successCount := 0
+		var failed []string
+		for _, inst := range instances {
+			// 优先使用该主机自己事件的标签，避免所有主机复用首条事件的
+			// name/public_ip 等标签，导致只有首台主机命中屏蔽规则。
+			tagSource := tagsArray
+			if perTags, ok := instanceTags[inst]; ok && len(perTags) > 0 {
+				tagSource = perTags
+			}
+			instTags := convertTagsToAPIFormat(tagSource)
+			for _, tag := range instTags {
+				if getString(tag, "key") == "instance" {
+					tag["value"] = inst
+				}
+			}
+
+			note := fmt.Sprintf("%s-%s-%s-%d", groupName, ruleName, inst, triggerTime)
+			success, msg := s.n9e.CreateMuteRule(groupID, note, instTags, muteTimeType, triggerTime, etime)
+			if success {
+				successCount++
+			} else {
+				failed = append(failed, fmt.Sprintf("%s: %s", inst, msg))
+			}
+		}
+
+		if len(failed) == 0 {
+			return "success", fmt.Sprintf("✓ 已屏蔽 %d 台主机 (%s)", successCount, durationText)
+		}
+		if successCount == 0 {
+			return "error", fmt.Sprintf("✗ 屏蔽失败: %s", strings.Join(failed, "; "))
+		}
+		return "warning", fmt.Sprintf("⚠ 部分成功: %d/%d", successCount, len(instances))
+	}
+
 	note := fmt.Sprintf("%s-%s-%s-%d", groupName, ruleName, instance, triggerTime)
 
 	success, msg := s.n9e.CreateMuteRule(groupID, note, tags, muteTimeType, triggerTime, etime)
@@ -849,6 +889,31 @@ func getStringSlice(m map[string]interface{}, key string) []string {
 		return result
 	}
 	return nil
+}
+
+// getStringSliceMap 解析 instance_tags：{"10.0.0.1:9100": ["k=v", ...], ...}
+func getStringSliceMap(m map[string]interface{}, key string) map[string][]string {
+	v, ok := m[key].(map[string]interface{})
+	if !ok {
+		return nil
+	}
+	result := make(map[string][]string)
+	for instance, raw := range v {
+		arr, ok := raw.([]interface{})
+		if !ok {
+			continue
+		}
+		var tags []string
+		for _, item := range arr {
+			if s, ok := item.(string); ok {
+				tags = append(tags, s)
+			}
+		}
+		if len(tags) > 0 {
+			result[instance] = tags
+		}
+	}
+	return result
 }
 
 func getNestedString(m map[string]interface{}, keys ...string) string {
